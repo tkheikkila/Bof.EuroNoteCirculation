@@ -6,13 +6,17 @@ import {
   Container,
   CssBaseline,
   Divider,
+  Stack,
   ThemeProvider,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
   createTheme,
 } from '@mui/material';
 import { fetchCirculation, fetchExchangeRates } from './api/circulationApi';
 import DateRangeSelector from './components/DateRangeSelector';
 import EuroNotesTable from './components/EuroNotesTable';
+import { useLanguage, type Language } from './i18n/LanguageContext';
 import type {
   CirculationResponse,
   DateRange,
@@ -132,6 +136,7 @@ function summarizeDenominations(response: CirculationResponse): DenominationSumm
 }
 
 export default function App() {
+  const { language, setLanguage, t } = useLanguage();
   const [range, setRange] = useState<DateRange>(getRangeFromQuery);
   const [denominations, setDenominations] = useState<DenominationSummary[]>([]);
   const [exchangeRates, setExchangeRates] = useState<EurExchangeRate[]>([]);
@@ -152,13 +157,13 @@ export default function App() {
       setDenominations(denominationSummary);
       setExchangeRates(exchangeRates.eurExchangeRates);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unknown error');
+      setError(e instanceof Error ? e.message : t('app.errorUnknown'));
       setDenominations([]);
       setExchangeRates([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     load(range);
@@ -181,12 +186,42 @@ export default function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Typography variant="h4" component="h1" gutterBottom fontWeight={700}>
-          Euro Banknote Circulation
-        </Typography>
-        <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-          Banknotes released into circulation by Suomen Pankki – Bank of Finland.
-        </Typography>
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          justifyContent="space-between"
+          alignItems={{ xs: 'flex-start', md: 'center' }}
+          sx={{ mb: 2 }}
+          spacing={1.5}
+        >
+          <Box>
+            <Typography variant="h4" component="h1" gutterBottom fontWeight={700}>
+              {t('app.title')}
+            </Typography>
+            <Typography variant="body1" color="text.secondary">
+              {t('app.subtitle')}
+            </Typography>
+          </Box>
+
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
+              {t('app.language')}
+            </Typography>
+            <ToggleButtonGroup
+              size="small"
+              exclusive
+              value={language}
+              onChange={(_, nextValue: Language | null) => {
+                if (nextValue) {
+                  setLanguage(nextValue);
+                }
+              }}
+            >
+              <ToggleButton value="en">EN</ToggleButton>
+              <ToggleButton value="fi">FI</ToggleButton>
+              <ToggleButton value="se">SE</ToggleButton>
+            </ToggleButtonGroup>
+          </Stack>
+        </Stack>
         <Divider sx={{ mb: 3 }} />
 
         <DateRangeSelector value={range} onChange={setRange} />
@@ -205,16 +240,12 @@ export default function App() {
 
         {!loading && !error && denominations.length > 0 && (
           <>
-            <Typography variant="subtitle1" color="text.secondary" sx={{ mb: 1 }}>
-              {formatDate(range.startDate)} - {formatDate(range.endDate)}
-            </Typography>
-
             <EuroNotesTable denominations={denominations} exchangeRates={exchangeRates} />
           </>
         )}
         {!loading && !error && denominations.length === 0 && (
           <Typography color="text.secondary" sx={{ mt: 2 }}>
-            No data available for the selected period.
+            {t('app.noData')}
           </Typography>
         )}
       </Container>
