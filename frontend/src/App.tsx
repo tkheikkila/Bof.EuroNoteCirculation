@@ -186,13 +186,7 @@ export default function App() {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          justifyContent="space-between"
-          alignItems={{ xs: 'flex-start', md: 'center' }}
-          sx={{ mb: 2 }}
-          spacing={1.5}
-        >
+        <Stack sx={{ mb: 2 }} spacing={2}>
           <Box>
             <Typography variant="h4" component="h1" gutterBottom fontWeight={700}>
               {t('app.title')}
@@ -202,7 +196,12 @@ export default function App() {
             </Typography>
           </Box>
 
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack
+            direction="row"
+            spacing={1}
+            alignItems="center"
+            justifyContent={{ xs: 'center', md: 'flex-end' }}
+          >
             <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
               {t('app.language')}
             </Typography>
@@ -210,6 +209,13 @@ export default function App() {
               size="small"
               exclusive
               value={language}
+              sx={{
+                '& .MuiToggleButton-root': {
+                  minWidth: 44,
+                  px: 0,
+                  fontWeight: 600,
+                },
+              }}
               onChange={(_, nextValue: Language | null) => {
                 if (nextValue) {
                   setLanguage(nextValue);
@@ -252,4 +258,6 @@ export default function App() {
     </ThemeProvider>
   );
 }
+
+
 

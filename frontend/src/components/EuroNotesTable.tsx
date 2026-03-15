@@ -12,8 +12,7 @@ import {
   TableRow,
   Typography,
 } from '@mui/material';
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
-import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
+import type { ReactNode } from 'react';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { useLanguage } from '../i18n/LanguageContext';
 import type { DenominationSummary, EurExchangeRate } from '../types/euronotes';
@@ -52,11 +51,11 @@ function DiffIndicator({
   formatter,
 }: {
   diff: number;
-  formatter: (value: number) => string;
+  formatter: (value: number) => ReactNode;
 }) {
   if (diff === 0) {
     return (
-      <Typography component="span" color="text.secondary" sx={{ fontWeight: 700 }}>
+      <Typography component="span" color="text.secondary">
         -
       </Typography>
     );
@@ -64,23 +63,34 @@ function DiffIndicator({
 
   if (diff > 0) {
     return (
-      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'success.main', fontWeight: 700, whiteSpace: 'nowrap' }}>
+      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'success.main', whiteSpace: 'nowrap' }}>
         +{formatter(diff)}
-        <ArrowDropUpIcon fontSize="small" />
       </Box>
     );
   }
 
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'error.main', fontWeight: 700, whiteSpace: 'nowrap' }}>
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'error.main', whiteSpace: 'nowrap' }}>
       -{formatter(Math.abs(diff))}
-      <ArrowDropDownIcon fontSize="small" />
     </Box>
   );
 }
 
-function formatAbsoluteEur(diff: number): string {
-  return formatEur(Math.abs(diff));
+function formatSignedEurByPiecesDirection(
+  piecesDiff: number,
+  valueDiff: number,
+): string {
+  const value = formatEur(Math.abs(valueDiff));
+
+  if (piecesDiff > 0) {
+    return `+${value}`;
+  }
+
+  if (piecesDiff < 0) {
+    return `-${value}`;
+  }
+
+  return formatEur(valueDiff);
 }
 
 
@@ -154,10 +164,21 @@ export default function EuroNotesTable({ denominations, exchangeRates }: Props) 
                         </Box>
                       </Typography>
                       <Typography variant="body2" component="span" sx={{ whiteSpace: 'nowrap' }}>
-                        <DiffIndicator diff={piecesDiff} formatter={formatCount} />
-                        {' ('}
-                        {formatAbsoluteEur(valueDiff)}
-                        {')'}
+                        <DiffIndicator
+                          diff={piecesDiff}
+                          formatter={(pieces) => (
+                            <>
+                              {formatCount(pieces)}
+                              <Box component="span" sx={{ ml: 0.5 }}>
+                                <Box component="span" sx={{ color: 'text.primary', fontStyle: 'italic' }}>(</Box>
+                                <Box component="span" sx={{ fontStyle: 'italic' }}>
+                                  {formatSignedEurByPiecesDirection(piecesDiff, valueDiff)}
+                                </Box>
+                                <Box component="span" sx={{ color: 'text.primary', fontStyle: 'italic' }}>)</Box>
+                              </Box>
+                            </>
+                          )}
+                        />
                       </Typography>
                     </Box>
                   </Box>
