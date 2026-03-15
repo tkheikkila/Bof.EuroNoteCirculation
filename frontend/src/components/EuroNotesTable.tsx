@@ -5,11 +5,17 @@ import {
   Box,
   Paper,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableRow,
   Typography,
 } from '@mui/material';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { useLanguage } from '../i18n/LanguageContext';
 import type { DenominationSummary, EurExchangeRate } from '../types/euronotes';
 import { formatCount, formatCurrency, formatEur } from '../utils/numberFormats';
 
@@ -28,12 +34,13 @@ interface CurrencyRow {
 function toCurrencyRows(
   startEur: number,
   endEur: number,
+  language: 'en' | 'fi' | 'se',
   rates: EurExchangeRate[],
 ): CurrencyRow[] {
   return rates
     .map((rate) => ({
       currency: rate.currency,
-      displayName: rate.localizedNames.en || rate.currency,
+      displayName: rate.localizedNames[language] || rate.localizedNames.en || rate.currency,
       startValue: startEur * rate.rate,
       endValue: endEur * rate.rate,
     }))
@@ -57,7 +64,7 @@ function DiffIndicator({
 
   if (diff > 0) {
     return (
-      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'success.main', fontWeight: 700 }}>
+      <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'success.main', fontWeight: 700, whiteSpace: 'nowrap' }}>
         +{formatter(diff)}
         <ArrowDropUpIcon fontSize="small" />
       </Box>
@@ -65,54 +72,28 @@ function DiffIndicator({
   }
 
   return (
-    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'error.main', fontWeight: 700 }}>
+    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', color: 'error.main', fontWeight: 700, whiteSpace: 'nowrap' }}>
       -{formatter(Math.abs(diff))}
       <ArrowDropDownIcon fontSize="small" />
     </Box>
   );
 }
 
-function ColumnHeaders() {
-  return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr)',
-        columnGap: 1.5,
-        mb: 0.25,
-      }}
-    >
-      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.1 }}>
-        From
-      </Typography>
-      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.1 }}>
-        To
-      </Typography>
-      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.1 }}>
-        Change
-      </Typography>
-    </Box>
-  );
+function formatAbsoluteEur(diff: number): string {
+  return formatEur(Math.abs(diff));
 }
 
+
 export default function EuroNotesTable({ denominations, exchangeRates }: Props) {
+  const { language, t } = useLanguage();
+
   if (denominations.length === 0) {
     return (
       <Typography color="text.secondary" sx={{ mt: 2 }}>
-        No data available for the selected period.
+        {t('table.noData')}
       </Typography>
     );
   }
-
-  const totalValueStartEur = denominations.reduce((sum, d) => sum + d.valueStartEur, 0);
-  const totalValueEndEur = denominations.reduce((sum, d) => sum + d.valueEndEur, 0);
-  const totalPiecesStart = denominations.reduce((sum, d) => sum + d.piecesStart, 0);
-  const totalPiecesEnd = denominations.reduce((sum, d) => sum + d.piecesEnd, 0);
-  const totalCurrencyRows = toCurrencyRows(
-    totalValueStartEur,
-    totalValueEndEur,
-    exchangeRates,
-  );
 
   return (
     <Paper variant="outlined" sx={{ p: 1 }}>
@@ -121,6 +102,7 @@ export default function EuroNotesTable({ denominations, exchangeRates }: Props) 
           const currencyRows = toCurrencyRows(
             d.valueStartEur,
             d.valueEndEur,
+            language,
             exchangeRates,
           );
           const piecesDiff = d.piecesEnd - d.piecesStart;
@@ -136,25 +118,45 @@ export default function EuroNotesTable({ denominations, exchangeRates }: Props) 
                 <Box sx={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(140px, 220px) 1fr', gap: 1, alignItems: 'center' }}>
                   <Typography sx={{ fontWeight: 700 }}>€{d.denomination}</Typography>
                   <Box>
-                    <ColumnHeaders />
                     <Box
                       sx={{
                         display: 'grid',
-                        gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr)',
+                        gridTemplateColumns: 'auto minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr)',
+                        columnGap: 1.5,
+                        alignItems: 'center',
+                        mb: 0.25,
+                      }}
+                    >
+                      <Box />
+                      <Typography variant="caption" color="text.secondary">{t('table.from')}</Typography>
+                      <Typography variant="caption" color="text.secondary">{t('table.to')}</Typography>
+                      <Typography variant="caption" color="text.secondary">{t('table.change')}</Typography>
+                    </Box>
+                    <Box
+                      sx={{
+                        display: 'grid',
+                        gridTemplateColumns: 'auto minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr)',
                         columnGap: 1.5,
                         alignItems: 'center',
                       }}
                     >
-                      <Typography variant="body2" fontWeight={500}>
-                        {formatCount(d.piecesStart)} ({formatEur(d.valueStartEur)})
+                      <Box />
+                      <Typography variant="body2" fontWeight={500} sx={{ whiteSpace: 'nowrap' }}>
+                        {formatCount(d.piecesStart)}{' '}
+                        <Box component="span" sx={{ fontStyle: 'italic' }}>
+                          ({formatEur(d.valueStartEur)})
+                        </Box>
                       </Typography>
-                      <Typography variant="body2" fontWeight={500}>
-                        {formatCount(d.piecesEnd)} ({formatEur(d.valueEndEur)})
+                      <Typography variant="body2" fontWeight={500} sx={{ whiteSpace: 'nowrap' }}>
+                        {formatCount(d.piecesEnd)}{' '}
+                        <Box component="span" sx={{ fontStyle: 'italic' }}>
+                          ({formatEur(d.valueEndEur)})
+                        </Box>
                       </Typography>
-                      <Typography variant="body2" component="span">
+                      <Typography variant="body2" component="span" sx={{ whiteSpace: 'nowrap' }}>
                         <DiffIndicator diff={piecesDiff} formatter={formatCount} />
                         {' ('}
-                        <DiffIndicator diff={valueDiff} formatter={formatEur} />
+                        {formatAbsoluteEur(valueDiff)}
                         {')'}
                       </Typography>
                     </Box>
@@ -162,156 +164,53 @@ export default function EuroNotesTable({ denominations, exchangeRates }: Props) 
                 </Box>
               </AccordionSummary>
               <AccordionDetails>
-                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-                  Value in foreign currencies
-                </Typography>
                 {currencyRows.length === 0 ? (
                   <Typography variant="body2" color="text.secondary">
-                    No exchange rates available
+                    {t('table.noExchangeRates')}
                   </Typography>
                 ) : (
-                  <Stack spacing={1}>
-                    {currencyRows.map((row) => (
-                      <Box
-                        key={row.currency}
-                        sx={{
-                          display: 'grid',
-                          gridTemplateColumns: 'minmax(170px, 220px) 1fr',
-                          alignItems: 'start',
-                          gap: 2,
-                        }}
-                      >
-                        <Typography variant="body2" color="text.secondary">
-                          {row.currency} ({row.displayName})
-                        </Typography>
-                        <Box>
-                          <ColumnHeaders />
-                          <Box
-                            sx={{
-                              display: 'grid',
-                              gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr)',
-                              columnGap: 1.5,
-                              alignItems: 'center',
-                            }}
-                          >
-                            <Typography variant="body2" fontWeight={500}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell>{t('table.currency')}</TableCell>
+                        <TableCell>{t('table.from')}</TableCell>
+                        <TableCell>{t('table.to')}</TableCell>
+                        <TableCell>{t('table.change')}</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {currencyRows.map((row) => (
+                        <TableRow key={row.currency}>
+                          <TableCell>
+                            <Typography variant="body2" color="text.secondary">
+                              {row.currency} ({row.displayName})
+                            </Typography>
+                          </TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            <Typography variant="body2" fontWeight={500} sx={{ whiteSpace: 'nowrap' }}>
                               {formatCurrency(row.startValue, row.currency)}
                             </Typography>
-                            <Typography variant="body2" fontWeight={500}>
+                          </TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            <Typography variant="body2" fontWeight={500} sx={{ whiteSpace: 'nowrap' }}>
                               {formatCurrency(row.endValue, row.currency)}
                             </Typography>
-                            <Typography variant="body2" component="span">
-                              <DiffIndicator
-                                diff={row.endValue - row.startValue}
-                                formatter={(value) => formatCurrency(value, row.currency)}
-                              />
-                            </Typography>
-                          </Box>
-                        </Box>
-                      </Box>
-                    ))}
-                  </Stack>
+                          </TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                            <DiffIndicator
+                              diff={row.endValue - row.startValue}
+                              formatter={(value) => formatCurrency(value, row.currency)}
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 )}
               </AccordionDetails>
             </Accordion>
           );
         })}
-
-        <Accordion disableGutters>
-          <AccordionSummary
-            expandIcon={<ExpandMoreIcon />}
-            aria-controls="total-content"
-            id="total-header"
-            sx={{ bgcolor: 'action.hover' }}
-          >
-            {(() => {
-              const totalPiecesDiff = totalPiecesEnd - totalPiecesStart;
-              const totalValueDiff = totalValueEndEur - totalValueStartEur;
-
-              return (
-            <Box sx={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(140px, 220px) 1fr', gap: 1, alignItems: 'center' }}>
-              <Typography sx={{ fontWeight: 800 }}>TOTAL</Typography>
-              <Box>
-                <ColumnHeaders />
-                <Box
-                  sx={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr)',
-                    columnGap: 1.5,
-                    alignItems: 'center',
-                  }}
-                >
-                  <Typography variant="body2" fontWeight={600}>
-                    {formatCount(totalPiecesStart)} ({formatEur(totalValueStartEur)})
-                  </Typography>
-                  <Typography variant="body2" fontWeight={600}>
-                    {formatCount(totalPiecesEnd)} ({formatEur(totalValueEndEur)})
-                  </Typography>
-                  <Typography variant="body2" component="span" sx={{ fontWeight: 600 }}>
-                    <DiffIndicator diff={totalPiecesDiff} formatter={formatCount} />
-                    {' ('}
-                    <DiffIndicator diff={totalValueDiff} formatter={formatEur} />
-                    {')'}
-                  </Typography>
-                </Box>
-              </Box>
-            </Box>
-              );
-            })()}
-          </AccordionSummary>
-          <AccordionDetails>
-            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>
-              Value in foreign currencies
-            </Typography>
-            {totalCurrencyRows.length === 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                No exchange rates available
-              </Typography>
-            ) : (
-              <Stack spacing={1}>
-                {totalCurrencyRows.map((row) => (
-                  <Box
-                    key={row.currency}
-                    sx={{
-                      display: 'grid',
-                      gridTemplateColumns: 'minmax(170px, 220px) 1fr',
-                      alignItems: 'start',
-                      gap: 2,
-                    }}
-                  >
-                    <Typography variant="body2" color="text.secondary">
-                      {row.currency} ({row.displayName})
-                    </Typography>
-                    <Box>
-                      <ColumnHeaders />
-                      <Box
-                        sx={{
-                          display: 'grid',
-                          gridTemplateColumns: 'minmax(180px, 1fr) minmax(180px, 1fr) minmax(180px, 1fr)',
-                          columnGap: 1.5,
-                          alignItems: 'center',
-                        }}
-                      >
-                        <Typography variant="body2" fontWeight={500}>
-                          {formatCurrency(row.startValue, row.currency)}
-                        </Typography>
-                        <Typography variant="body2" fontWeight={500}>
-                          {formatCurrency(row.endValue, row.currency)}
-                        </Typography>
-                        <Typography variant="body2" component="span" sx={{ fontWeight: 700 }}>
-                          <DiffIndicator
-                            diff={row.endValue - row.startValue}
-                            formatter={(value) => formatCurrency(value, row.currency)}
-                          />
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </Box>
-                ))}
-              </Stack>
-            )}
-          </AccordionDetails>
-        </Accordion>
       </Stack>
     </Paper>
   );
