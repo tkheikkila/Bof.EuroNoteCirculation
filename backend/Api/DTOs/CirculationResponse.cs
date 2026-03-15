@@ -11,5 +11,5 @@ public sealed record CirculationResponse
     public DateOnly EndDate { get; init; }
 
     [JsonPropertyName("denominations")]
-    public BankNoteDenomination[] Denominations { get; init; } = [];
+    public BankNoteInfo[] Denominations { get; init; } = [];
 }
