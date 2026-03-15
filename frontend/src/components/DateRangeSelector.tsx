@@ -41,6 +41,7 @@ const PRESETS: { label: string; range: () => DateRange }[] = [
   { label: '90d', range: () => daysAgo(90) },
   { label: '180d', range: () => daysAgo(180) },
   { label: 'YTD', range: ytd },
+  { label: '1y', range: () => yearsAgo(1) },
   { label: '2y', range: () => yearsAgo(2) },
   { label: '5y', range: () => yearsAgo(5) },
   { label: '10y', range: () => yearsAgo(10) },
