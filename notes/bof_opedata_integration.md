@@ -4,8 +4,6 @@ Required info:
 - Value of notes released by BoF
 - Number of notes released by BoF
 - Value of notes in other currencies
-    - MVP: Current rate
-    - Bonus: Rate on actual date
 
 ## Endpoint analysis
 
