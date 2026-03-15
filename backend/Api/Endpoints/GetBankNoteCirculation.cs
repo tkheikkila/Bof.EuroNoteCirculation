@@ -1,4 +1,4 @@
-﻿using Api.DTOs;
+﻿using System.Text.Json.Serialization;
 using Api.Extensions;
 using App.Queries;
 using App.Types;
@@ -21,6 +21,40 @@ public static class GetBankNoteCirculation
     public sealed record Response
     {
         public IEnumerable<BankNoteInfo> Denominations { get; init; } = [];
+    }
+
+    public sealed record BankNoteInfo
+    {
+        [JsonPropertyName("denomination")]
+        public required int Denomination { get; init; }
+
+        [JsonPropertyName("observations")]
+        public required Observations Observations { get; init; }
+    }
+
+    public sealed record Observations
+    {
+        [JsonPropertyName("values")]
+        public IEnumerable<ValueObservation> Values { get; init; } = [];
+
+        [JsonPropertyName("pieces")]
+        public IEnumerable<PiecesObservation> Pieces { get; init; } = [];
+    }
+
+    public sealed record ValueObservation
+    {
+        [JsonPropertyName("date")]
+        public DateOnly Date { get; init; }
+        [JsonPropertyName("valueEur")]
+        public decimal ValueEur { get; init; }
+    }
+
+    public sealed record PiecesObservation
+    {
+        [JsonPropertyName("date")]
+        public DateOnly Date { get; init; }
+        [JsonPropertyName("pieces")]
+        public long Pieces { get; init; }
     }
 
     public sealed class Validator : Validator<Query>
@@ -61,7 +95,10 @@ public static class GetBankNoteCirculation
             //  2. having a background service that periodically checks for updates and clears the cache when new data is available, or
             //  3. listening to events from the data source that indicate when new data is available and clearing the cache accordingly.
             // But, for simplicity, we'll just use a fixed duration of 1 hour, which should be sufficient to reduce calls without serving stale data.
-            ResponseCache(durationSeconds: (int)TimeSpan.FromHours(1).TotalSeconds);
+            ResponseCache(
+                durationSeconds: (int)TimeSpan.FromHours(1).TotalSeconds,
+                varyByQueryKeys: ["startDate", "endDate"]
+            );
         }
 
         public override async Task HandleAsync(Query req, CancellationToken ct)
