@@ -170,6 +170,10 @@ export default function App() {
   }, [load, range]);
 
   useEffect(() => {
+    document.title = t('app.title');
+  }, [t]);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     params.set('startDate', formatDate(range.startDate));
     params.set('endDate', formatDate(range.endDate));
