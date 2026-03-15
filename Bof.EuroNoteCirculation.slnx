@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/backend/">
     <Project Path="backend/App/App.csproj" />
+    <Project Path="backend/App.Tests/App.Tests.csproj" />
     <Project Path="backend/Bof.OpenData/Bof.OpenData.csproj" Id="75ac7ff7-8b5a-4988-9ff8-4e88f9c8bcae" />
     <Project Path="backend/Mediator.Tests/Mediator.Tests.csproj" />
     <Project Path="backend/Mediator/Mediator.csproj" />
