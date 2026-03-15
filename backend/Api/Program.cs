@@ -17,7 +17,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 
 builder.Services.AddBofOpenDataClient();
-builder.Services.AddMediatR(cfg => cfg
+builder.Services.AddMediator(cfg => cfg
     .RegisterBofOpenDataServices()
     .RegisterAppServices()
 );

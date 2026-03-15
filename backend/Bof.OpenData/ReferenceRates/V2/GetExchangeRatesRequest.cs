@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using MediatR;
+using Mediator;
 using Results;
 
 namespace Bof.OpenData.ReferenceRates.V2;
@@ -58,7 +58,7 @@ public static class GetExchangeRates
 
     internal sealed class Handler (IBofOpenDataClient client) : IRequestHandler<Request, Result<ExchangeRate[], HttpError>>
     {
-        public async Task<Result<ExchangeRate[], HttpError>> Handle(Request request, CancellationToken cancellationToken)
+        public async ValueTask<Result<ExchangeRate[], HttpError>> Handle(Request request, CancellationToken cancellationToken)
         {
             var pathAndQuery = $"/referencerates/v2/api/V2{BuildQuery(request)}";
 

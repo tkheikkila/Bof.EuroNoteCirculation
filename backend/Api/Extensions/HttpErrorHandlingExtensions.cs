@@ -1,6 +1,6 @@
 ﻿using App.Errors;
 using FastEndpoints;
-using System.Text.Json;
+using FluentValidation.Results;
 
 namespace Api.Extensions;
 
@@ -8,20 +8,13 @@ public static class HttpErrorHandlingExtensions
 {
     extension<TRequest, TResult>(ResponseSender<TRequest, TResult> send) where TRequest : notnull
     {
-        public async Task HandleHttpErrorAsync(AppError error, HttpContext httpContext, CancellationToken ct)
+        public async Task AppErrorAsync(AppError error, CancellationToken ct)
         {
             switch (error)
             {
                 case AppError.ValidationFailure { Errors: var errors }:
-                    var problem = new
-                    {
-                        type = "https://tools.ietf.org/html/rfc9110#section-15.5.1",
-                        title = "Validation error.",
-                        status = StatusCodes.Status400BadRequest,
-                        errors
-                    };
-                    var json = JsonSerializer.Serialize(problem, JsonSerializerOptions.Web);
-                    await httpContext.Response.SendStringAsync(json, StatusCodes.Status400BadRequest, "application/problem+json", ct);
+                    send.ValidationFailures.AddRange(errors.SelectMany(r => r.Value.Select(v => new ValidationFailure(r.Key, v))));
+                    await send.ErrorsAsync(StatusCodes.Status400BadRequest, ct);
                     break;
 
                 case AppError.RequestCancelled:
@@ -32,9 +25,12 @@ public static class HttpErrorHandlingExtensions
                     await send.StatusCodeAsync(StatusCodes.Status504GatewayTimeout, ct);
                     break;
 
-                case AppError.DependencyError:
-                default:
+                case AppError.DependencyUnavailable or AppError.DependencyError:
                     await send.StatusCodeAsync(StatusCodes.Status502BadGateway, ct);
+                    break;
+
+                default:
+                    await send.StatusCodeAsync(StatusCodes.Status500InternalServerError, ct);
                     break;
             }
         }

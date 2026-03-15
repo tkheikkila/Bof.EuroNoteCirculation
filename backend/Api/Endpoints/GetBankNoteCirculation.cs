@@ -4,7 +4,7 @@ using App.Queries;
 using App.Types;
 using FastEndpoints;
 using FluentValidation;
-using MediatR;
+using Mediator;
 
 namespace Api.Endpoints;
 
@@ -86,7 +86,7 @@ public static class GetBankNoteCirculation
             }
             else
             {
-                await Send.HandleHttpErrorAsync(error, HttpContext, ct);
+                await Send.AppErrorAsync(error, ct);
             }
         }
 

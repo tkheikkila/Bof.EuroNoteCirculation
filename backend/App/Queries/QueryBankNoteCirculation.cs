@@ -5,7 +5,7 @@ using Bof.OpenData;
 using Bof.OpenData.Constants;
 using Bof.OpenData.TimeSeries.V4;
 using App.Types;
-using MediatR;
+using Mediator;
 using Results;
 
 namespace App.Queries;
@@ -39,7 +39,7 @@ public static class QueryBankNoteCirculation
 
     internal sealed class Handler(IMediator mediator) : IRequestHandler<Query, Result<Response, AppError>>
     {
-        public async Task<Result<Response, AppError>> Handle(Query request, CancellationToken cancellationToken)
+        public async ValueTask<Result<Response, AppError>> Handle(Query request, CancellationToken cancellationToken)
         {
             using var activity = Activity.Current?.Source.StartActivity(ActivityKind.Internal);
 

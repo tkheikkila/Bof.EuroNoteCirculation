@@ -1,7 +1,7 @@
 ﻿using App.Errors;
 using Bof.OpenData;
 using Bof.OpenData.ReferenceRates.V2;
-using MediatR;
+using Mediator;
 using Results;
 
 namespace App.Queries;
@@ -31,17 +31,17 @@ public static class QueryCurrentExchangeRates
 
     internal sealed class Handler(IMediator mediator) : IRequestHandler<Request, Result<Response, AppError>>
     {
-        public async Task<Result<Response, AppError>> Handle(Request request, CancellationToken cancellationToken)
+        public async ValueTask<Result<Response, AppError>> Handle(Request request, CancellationToken cancellationToken)
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
 
-            var openDataRequest = new GetExchangeRates.Request
+            var exchangeRateRequest = new GetExchangeRates.Request
             {
                 StartDate = today,
                 EndDate = today
             };
 
-            var rates = await mediator.Send(openDataRequest, cancellationToken);
+            var rates = await mediator.Send(exchangeRateRequest, cancellationToken);
 
             return rates.Match<Result<Response, AppError>>(
                 onOk: values => new Response
@@ -58,6 +58,7 @@ public static class QueryCurrentExchangeRates
         {
             HttpError.CancelledByCaller => new AppError.RequestCancelled(),
             HttpError.CancelledByTimeout => new AppError.DependencyTimeout(),
+            HttpError.NetworkError => new AppError.DependencyUnavailable(),
             _ => new AppError.DependencyError()
         };
 

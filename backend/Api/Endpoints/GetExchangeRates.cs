@@ -2,7 +2,7 @@
 using Api.Extensions;
 using App.Queries;
 using FastEndpoints;
-using MediatR;
+using Mediator;
 
 namespace Api.Endpoints;
 
@@ -40,7 +40,7 @@ public static class GetExchangeRates
             }
             else
             {
-                await Send.HandleHttpErrorAsync(error, HttpContext, ct);
+                await Send.AppErrorAsync(error, ct);
             }
         }
 

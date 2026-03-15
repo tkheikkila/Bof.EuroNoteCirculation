@@ -1,6 +1,6 @@
 ﻿using System.Text;
 using System.Text.Json.Serialization;
-using MediatR;
+using Mediator;
 using Results;
 
 namespace Bof.OpenData.TimeSeries.V4;
@@ -48,7 +48,7 @@ public static class GetObservations
 
     internal sealed class Handler(IBofOpenDataClient client) : IRequestHandler<Request, Result<Response, HttpError>>
     {
-        public async Task<Result<Response, HttpError>> Handle(Request request, CancellationToken cancellationToken)
+        public async ValueTask<Result<Response, HttpError>> Handle(Request request, CancellationToken cancellationToken)
         {
             const int expectedItems = 14; // 7 denominations * 2 units (value, count)
 
