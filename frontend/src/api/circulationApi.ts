@@ -4,12 +4,43 @@ import type {
 } from '../types/euronotes';
 
 const API_BASE = '/api';
+const inFlightRequests = new Map<string, Promise<unknown>>();
+const responseCache = new Map<string, unknown>();
 
 function toIsoDateString(value: Date): string {
   const year = value.getFullYear();
   const month = `${value.getMonth() + 1}`.padStart(2, '0');
   const day = `${value.getDate()}`.padStart(2, '0');
   return `${year}-${month}-${day}`;
+}
+
+function fetchJsonOnce<T>(url: string, errorMessage: string): Promise<T> {
+  const cachedResponse = responseCache.get(url);
+  if (cachedResponse !== undefined) {
+    return Promise.resolve(cachedResponse as T);
+  }
+
+  const existingRequest = inFlightRequests.get(url) as Promise<T> | undefined;
+  if (existingRequest) {
+    return existingRequest;
+  }
+
+  const request = (async () => {
+    const response = await fetch(url);
+
+    if (!response.ok) {
+      throw new Error(`${errorMessage}: ${response.statusText}`);
+    }
+
+    const json = (await response.json()) as T;
+    responseCache.set(url, json);
+    return json;
+  })().finally(() => {
+    inFlightRequests.delete(url);
+  });
+
+  inFlightRequests.set(url, request);
+  return request;
 }
 
 export async function fetchCirculation(
@@ -19,23 +50,15 @@ export async function fetchCirculation(
   const start = toIsoDateString(startDate);
   const end = toIsoDateString(endDate);
 
-  const response = await fetch(
+  return fetchJsonOnce<CirculationResponse>(
     `${API_BASE}/circulation?startDate=${start}&endDate=${end}`,
+    'Failed to fetch circulation data',
   );
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch circulation data: ${response.statusText}`);
-  }
-
-  return response.json() as Promise<CirculationResponse>;
 }
 
 export async function fetchExchangeRates(): Promise<ExchangeRatesResponse> {
-  const response = await fetch(`${API_BASE}/fx`);
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch exchange rates: ${response.statusText}`);
-  }
-
-  return response.json() as Promise<ExchangeRatesResponse>;
+  return fetchJsonOnce<ExchangeRatesResponse>(
+    `${API_BASE}/fx`,
+    'Failed to fetch exchange rates',
+  );
 }
