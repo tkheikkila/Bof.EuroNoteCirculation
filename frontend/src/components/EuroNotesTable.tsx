@@ -14,14 +14,10 @@ import {
 } from '@mui/material';
 import type { ReactNode } from 'react';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { useEuroData } from '../context/EuroDataContext';
 import { useLanguage } from '../i18n/LanguageContext';
-import type { DenominationSummary, EurExchangeRate } from '../types/euronotes';
+import type { EurExchangeRate } from '../types/euronotes';
 import { formatCount, formatCurrency, formatEur } from '../utils/numberFormats';
-
-interface Props {
-  denominations: DenominationSummary[];
-  exchangeRates: EurExchangeRate[];
-}
 
 interface CurrencyRow {
   currency: string;
@@ -94,7 +90,8 @@ function formatSignedEurByPiecesDirection(
 }
 
 
-export default function EuroNotesTable({ denominations, exchangeRates }: Props) {
+export default function EuroNotesTable() {
+  const { denominations, exchangeRates } = useEuroData();
   const { language, t } = useLanguage();
 
   if (denominations.length === 0) {

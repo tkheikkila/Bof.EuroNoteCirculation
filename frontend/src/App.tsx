@@ -71,7 +71,7 @@ function formatDate(value: Date): string {
 
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
-  const { denominations, exchangeRates, loading, error, loadData } = useEuroData();
+  const { denominations, loading, error, loadData } = useEuroData();
   const [range, setRange] = useState<DateRange>(getRangeFromQuery);
 
   useEffect(() => {
@@ -145,6 +145,7 @@ export default function App() {
 
         {loading && (
           <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+            {/* It would be prettier to have a skeleton here, but this'll do */}
             <CircularProgress />
           </Box>
         )}
@@ -155,11 +156,7 @@ export default function App() {
           </Alert>
         )}
 
-        {!loading && !error && denominations.length > 0 && (
-          <>
-            <EuroNotesTable denominations={denominations} exchangeRates={exchangeRates} />
-          </>
-        )}
+        {!loading && !error && denominations.length > 0 && <EuroNotesTable />}
         {!loading && !error && denominations.length === 0 && (
           <Typography color="text.secondary" sx={{ mt: 2 }}>
             {t('app.noData')}
