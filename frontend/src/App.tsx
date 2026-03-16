@@ -1,38 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Box,
   CircularProgress,
   Container,
-  CssBaseline,
   Divider,
   Stack,
-  ThemeProvider,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
-  createTheme,
 } from '@mui/material';
-import { fetchCirculation, fetchExchangeRates } from './api/circulationApi';
 import DateRangeSelector from './components/DateRangeSelector';
 import EuroNotesTable from './components/EuroNotesTable';
+import { useEuroData } from './context/EuroDataContext';
 import { useLanguage, type Language } from './i18n/LanguageContext';
-import type {
-  CirculationResponse,
-  DateRange,
-  DenominationSummary,
-  EurExchangeRate,
-} from './types/euronotes';
-
-const theme = createTheme({
-  palette: {
-    primary: { main: '#003399' }, // EU blue
-    secondary: { main: '#FFCC00' }, // EU yellow
-  },
-  typography: {
-    fontFamily: '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-  },
-});
+import type { DateRange } from './types/euronotes';
 
 function defaultRange(): DateRange {
   const end = new Date();
@@ -87,87 +69,14 @@ function formatDate(value: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function getBoundaryNumbers<T extends { date: string }>(
-  rows: T[],
-  selector: (row: T) => number,
-): { start: number; end: number; count: number } {
-  if (rows.length === 0) {
-    return {
-      start: 0,
-      end: 0,
-      count: 0,
-    };
-  }
-
-  const ordered = [...rows].sort((a, b) => a.date.localeCompare(b.date));
-  const first = ordered[0];
-  const last = ordered[ordered.length - 1];
-
-  return {
-    start: selector(first),
-    end: selector(last),
-    count: ordered.length,
-  };
-}
-
-function summarizeDenominations(response: CirculationResponse): DenominationSummary[] {
-  return response.denominations
-    .map((d) => {
-      const valueRange = getBoundaryNumbers(
-        d.observations.values,
-        (item) => item.valueEur,
-      );
-      const piecesRange = getBoundaryNumbers(
-        d.observations.pieces,
-        (item) => item.pieces,
-      );
-
-      return {
-        denomination: d.denomination,
-        valueStartEur: valueRange.start,
-        valueEndEur: valueRange.end,
-        valueObservationCount: valueRange.count,
-        piecesStart: piecesRange.start,
-        piecesEnd: piecesRange.end,
-        piecesObservationCount: piecesRange.count,
-      };
-    })
-    .sort((a, b) => a.denomination - b.denomination);
-}
-
 export default function App() {
   const { language, setLanguage, t } = useLanguage();
+  const { denominations, exchangeRates, loading, error, loadData } = useEuroData();
   const [range, setRange] = useState<DateRange>(getRangeFromQuery);
-  const [denominations, setDenominations] = useState<DenominationSummary[]>([]);
-  const [exchangeRates, setExchangeRates] = useState<EurExchangeRate[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(async (r: DateRange) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [circulation, exchangeRates] = await Promise.all([
-        fetchCirculation(r.startDate, r.endDate),
-        fetchExchangeRates(),
-      ]);
-
-      const denominationSummary = summarizeDenominations(circulation);
-
-      setDenominations(denominationSummary);
-      setExchangeRates(exchangeRates.eurExchangeRates);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t('app.errorUnknown'));
-      setDenominations([]);
-      setExchangeRates([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
 
   useEffect(() => {
-    load(range);
-  }, [load, range]);
+    loadData(range);
+  }, [loadData, range]);
 
   useEffect(() => {
     document.title = t('app.title');
@@ -187,9 +96,7 @@ export default function App() {
   }, [range]);
 
   return (
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
-      <Container maxWidth="lg" sx={{ py: 4 }}>
+    <Container maxWidth="lg" sx={{ py: 4 }}>
         <Stack sx={{ mb: 2 }} spacing={2}>
           <Box>
             <Typography variant="h4" component="h1" gutterBottom fontWeight={700}>
@@ -258,8 +165,7 @@ export default function App() {
             {t('app.noData')}
           </Typography>
         )}
-      </Container>
-    </ThemeProvider>
+    </Container>
   );
 }
 
