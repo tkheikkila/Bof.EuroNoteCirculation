@@ -12,7 +12,7 @@ Requirements for running:
 2. Link to Dashboard will be printed out in the console.
 3. Open the Dashboard URL in your browser or navigate directly to frontend running on `http://localhost:8080`
 
-> Note: If you don't want to install Aspire CLI, run `dotnet run --project ./infra/Platform.AppHost.csproj` at solution root to launch the host directly.
+> Note: If you don't want to install Aspire CLI, run `dotnet run --project ./infra/Platform.AppHost/Platform.AppHost.csproj` at solution root to launch the host directly.
 
 ## How to develop
 
