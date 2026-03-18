@@ -40,7 +40,13 @@ var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 app.UseExceptionHandler();
-app.UseCors();
+app.UseCors(options =>
+{
+    options
+        .WithOrigins("frontend")
+        .WithMethods("GET")
+        .AllowAnyHeader();
+});
 
 if (app.Environment.IsDevelopment())
 {

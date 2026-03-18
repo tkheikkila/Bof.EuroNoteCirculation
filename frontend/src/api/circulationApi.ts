@@ -26,7 +26,9 @@ function fetchJsonOnce<T>(url: string, errorMessage: string): Promise<T> {
   }
 
   const request = (async () => {
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      mode: 'cors'
+    });
 
     if (!response.ok) {
       throw new Error(`${errorMessage}: ${response.statusText}`);
