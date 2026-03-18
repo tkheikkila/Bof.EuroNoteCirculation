@@ -14,6 +14,26 @@ Requirements for running:
 
 > Note: If you don't want to install Aspire CLI, run `dotnet run --project ./infra/Platform.AppHost/Platform.AppHost.csproj` at solution root to launch the host directly.
 
+## How to deploy
+
+Requirements:
+
+* .NET 10 SDK
+* Docker
+* Aspire CLI
+* Azure CLI
+* Active Azure tenant and subscription
+
+1. Login to the azure cli with `az login`
+2. Run `aspire deploy`
+3. Follow the prompts to select directory and subscription, as well as select or create resource group.
+4. Wait for the deployment to complete
+5. Navigate to `https://portal.azure.com`
+6. Find the resource group you selected or created
+6. Look for Container Apps Environment, name starts with `bofenv`
+7. Under Overview, there should be field "Aspire Dashboard" with a link named "Open Dashboard". Open it
+8. In the dashboard, navigate to frontend (not frontend--..., just frontend) and click the link
+
 ## How to develop
 
 This section is for local development on Windows 11.
